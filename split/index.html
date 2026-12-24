@@ -109,7 +109,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 共用資料庫（Firebase Realtime Database）。空字串時，帳只存在各自的裝置 */
-const DB_URL='';
+const DB_URL='https://trip-split-ledger-default-rtdb.asia-southeast1.firebasedatabase.app';
 /* 帳本金鑰只放在連結的 # 後面，不會進到這個公開的程式碼 */
 const H=new URLSearchParams(location.hash.slice(1)),okK=k=>/^[\w-]{20,40}$/.test(k||'');
 let K=H.get('k'),inC=H.get('c');
