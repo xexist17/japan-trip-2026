@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "books": {
+      "$k": {
+        ".read": "$k.length >= 20",
+        "trips": { "$t": { ".write": "$k.length >= 20 && newData.exists()", ".validate": "newData.hasChildren(['name', 'm', 'at'])" } },
+        "items": { "$t": { "$i": { ".write": "$k.length >= 20 && newData.exists()", ".validate": "newData.hasChildren(['a', 'c', 'by', 'at'])" } } }
+      }
+    }
+  }
+}
