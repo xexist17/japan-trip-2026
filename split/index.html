@@ -144,7 +144,7 @@ function fire(){
   es.addEventListener('patch',e=>{const m=JSON.parse(e.data);for(const k in m.data)setAt(m.path+'/'+k,m.data[k]);tell()});
   es.onerror=()=>{if(dbState==='on'){dbState='slow';render()}if(es.readyState===2){L.forEach(l=>l.e?.());setTimeout(open,15000)}}};
  open();
- return{doc:p=>({async set(d){const x=await fetch(B+'/'+loc(p).join('/')+'.json?print=silent',{method:'PUT',body:JSON.stringify(d)});if(x.status===401||x.status===403||x.status===400)throw{code:'invalid_argument'};if(!x.ok)throw{code:'unavailable'}}}),
+ return{doc:p=>({async set(d){if(!fresh)throw{code:'unavailable'};let c=tree;for(const k of loc(p))c=c?.[k];if(c?.at>=d.at)return;const x=await fetch(B+'/'+loc(p).join('/')+'.json?print=silent',{method:'PUT',body:JSON.stringify(d)});if(x.status===401||x.status===403||x.status===400)throw{code:'invalid_argument'};if(!x.ok)throw{code:'unavailable'}}}),
   collection:c=>({async get(){return snap(c)},onSnapshot(n,e){const l={c,n,e};L.add(l);if(tree)setTimeout(()=>L.has(l)&&n(snap(c)));return()=>L.delete(l)}})}}
 let db,dbState='wait',noWrite=false,out=LS.get('out',{}),rT={},rI={},tid=LS.get('trip',''),mes=LS.get('me',{}),tab=LS.get('tab','list'),unI,live=false,busy=false,F=null,sample=null;
 const pathT=i=>'trips/'+i,pathI=(t,i)=>'trips/'+t+'/items/'+i;
