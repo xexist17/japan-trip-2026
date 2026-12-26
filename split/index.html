@@ -64,6 +64,12 @@ header .w{position:relative;padding-top:14px}
 section h2{font-size:24px;line-height:1.25;margin:18px 0 4px}section h3{font-size:18px;margin:28px 0 6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .bar{padding:9px 0}.bar p{display:flex;justify-content:space-between;gap:10px}.bar p>span,.bar p span span{white-space:nowrap}.bar p span{height:auto;display:inline}.bar div{height:12px;background:var(--card);border-radius:6px;overflow:hidden;margin-top:4px}.bar div span{display:block;height:100%}
+.pp{background:var(--soft);border-radius:16px;padding:0 16px;margin-top:10px}.pp[open]{padding-bottom:14px}
+.pp summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 0;margin:0;color:var(--ink);list-style:none;align-items:end}.pp summary::-webkit-details-marker{display:none}
+.pp summary b{font-size:18px}.pp small{display:block;font-weight:400;color:var(--dim)}.pp .r{text-align:right}.pp strong{font-size:26px;font-weight:900;line-height:1.2;white-space:nowrap}
+.pp i{grid-column:1/-1;height:10px;background:var(--bg);border-radius:5px;overflow:hidden;margin-top:8px}.pp u{display:block;height:100%;background:var(--hot)}
+.cs{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 4px}.cs em{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}.pp .row{padding:8px 12px}.pp .row b{white-space:nowrap}
+.tot{display:flex;justify-content:space-between;border-top:2px dashed var(--line);margin-top:16px;padding-top:12px;font-size:18px;font-weight:700}
 #dock{position:fixed;inset:auto 0 0;z-index:4;background:linear-gradient(#1b161100,#1b1611 38%);padding:26px 0 calc(16px + env(safe-area-inset-bottom,0px))}
 #dock .w{display:flex;gap:10px}#dock button{min-height:54px;font-size:17px}#add{flex:1}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100vw - 32px);background:var(--paper);color:#2a1a12;border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;min-height:48px}
@@ -194,6 +200,7 @@ function plan(net){const a=Object.entries(net).filter(x=>x[1]).map(x=>[...x]),r=
 /* 畫面 */
 let T,I,C;const nm=i=>T.m.find(m=>m.id===i)?.n||'已移除';
 const dl=d=>{const[y,m,x]=d.split('-').map(Number);return`${m}/${x}（${'日一二三四五六'[new Date(y,m-1,x).getDay()]}）`};
+const solo=o=>{const k=Object.keys(o.w);return o.k==='e'&&k.length===1&&k[0]===o.by};
 const whoTxt=o=>{const k=Object.keys(o.w);return k.length===T.m.length?'全員':k.map(nm).join('、')};
 function render(){
  const all=trips();T=all[tid];const n=Object.keys(out).length;
@@ -216,17 +223,24 @@ function list(){
  const L=I.filter(o=>(!f||o.by===f||o.to===f||o.w[f])&&(!q||(o.t+o.note+CAT[o.cat][1]).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.id.slice(6).localeCompare(a.id.slice(6)));
  let d='',h='';for(const o of L){if(o.d!==d){d=o.d;const s=L.filter(x=>x.d===d&&x.k==='e').reduce((a,x)=>a+home(x,T),0);h+=`<div class="dayh"><span>${dl(d)}</span><span class="dim">${money(s)}</span></div>`}
   const p=o.k==='p',c=CAT[o.cat],un=out[pathI(tid,o.id)]&&dbState!=='off';
-  h+=`<button type="button" class="it" data-ed="${o.id}"><i style="background:${p?'#fff3e4':c[2]}">${p?'還':c[0]}</i><span><b>${p?E(nm(o.by))+' 還給 '+E(nm(o.to)):E(o.t||c[1])}</b><small>${p?'還款':E(nm(o.by))+' 先付，分給 '+E(whoTxt(o))}${un?'，未同步':''}</small></span><span><b>${money(o.a,o.c)}</b>${o.c==='TWD'?'':`<small>${money(home(o,T))}</small>`}</span></button>`}
+  h+=`<button type="button" class="it" data-ed="${o.id}"><i style="background:${p?'#fff3e4':c[2]}">${p?'還':c[0]}</i><span><b>${p?E(nm(o.by))+' 還給 '+E(nm(o.to)):E(o.t||c[1])}</b><small>${p?'還款':solo(o)?E(nm(o.by))+' 的個人花費':E(nm(o.by))+' 先付，分給 '+E(whoTxt(o))}${un?'，未同步':''}</small></span><span><b>${money(o.a,o.c)}</b>${o.c==='TWD'?'':`<small>${money(home(o,T))}</small>`}</span></button>`}
  $('list').innerHTML=h||`<p class="none"><b>${I.length?'找不到符合的帳':'還沒有帳'}</b>${I.length?'換個關鍵字，或改看所有人。':'第一個付錢的人，按下面的「記一筆」。'}</p>`}
 function settle(){
  const p=plan(C.net),done=I.filter(o=>o.k==='p');
  $('p-settle').innerHTML=(p.length?`<h2>再轉 ${p.length} 筆就結清</h2><p class="dim">已合併互相欠的錢。${CUR[T.cur][0]}金額依目前匯率 ${T.rate} 估算。</p>`+p.map(([a,b,v])=>`<div class="pay"><div><span>${E(nm(a))} 付給 ${E(nm(b))}</span><strong>${money(v)}</strong><small class="dim">約 ${money(v/T.rate,T.cur)}</small></div><button type="button" class="main" data-pay="${a},${b},${v}">已付</button></div>`).join(''):`<h2>${I.length?'全部結清了':'還沒有帳要結'}</h2><p class="dim">${I.length?'目前沒有人欠錢。':'記下第一筆花費後，這裡會算出誰要付給誰。'}</p>`)
  +(done.length?`<h3>已還款 ${done.length} 筆</h3>`+done.map(o=>`<button type="button" class="row" data-ed="${o.id}"><span>${E(nm(o.by))} 還給 ${E(nm(o.to))}</span><b>${money(o.a,o.c)}</b></button>`).join(''):'')
  +`<div class="acts"><button type="button" data-do="sum">複製結算到 LINE</button><button type="button" data-do="code">帳本碼</button><button type="button" data-do="csv">複製成表格</button></div>`}
+const openP=new Set();document.addEventListener('toggle',e=>{const p=e.target.dataset?.p;if(p)e.target.open?openP.add(p):openP.delete(p)},true);
+function people(){
+ const es=I.filter(o=>o.k==='e').sort((a,b)=>b.d.localeCompare(a.d)),mx=Math.max(1,...T.m.map(m=>C.used[m.id]));
+ return T.m.map(m=>{let own=0;const cat={},L=[];for(const o of es){const v=split(home(o,T),o.w,o.id)[m.id];if(!v)continue;if(solo(o))own+=v;cat[o.cat]=(cat[o.cat]||0)+v;L.push([o,v])}
+  const u=C.used[m.id];
+  return`<details class="pp" data-p="${m.id}" ${openP.has(m.id)?'open':''}><summary><span><b>${E(m.n)}</b><small>分攤 ${money(u-own)}，個人 ${money(own)}</small></span><span class="r"><strong>${money(u)}</strong><small>約 ${money(u/T.rate,T.cur)}</small></span><i><u style="width:${u/mx*100}%"></u></i></summary>
+  ${L.length?`<p class="cs">${Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span><em style="background:${CAT[k][2]}"></em>${CAT[k][1]} ${money(v)}</span>`).join('')}</p>${L.map(([o,v])=>`<button type="button" class="row" data-ed="${o.id}"><span>${E(o.t||CAT[o.cat][1])}<small>${dl(o.d)}${solo(o)?'個人花費':`總額 ${money(o.a,o.c)}，${Object.keys(o.w).length} 人分`}</small></span><b>${money(v)}</b></button>`).join('')}`:'<p class="dim">還沒有花費。</p>'}</details>`}).join('')+`<p class="tot"><span>全團合計</span><b>${money(C.sum)}</b></p>`}
 function stats(){
  const bars=(a,f,c)=>{const x=Math.max(1,...a.map(r=>r[1]));return a.map(r=>`<div class="bar"><p><b>${f(r[0])}</b><span>${r[2]||''}${money(r[1])}</span></p><div><span style="width:${r[1]/x*100}%;background:${c(r[0])}"></span></div></div>`).join('')};
  $('p-stats').innerHTML=!C.sum?'<p class="none"><b>還沒有花費</b>記帳後會依類別、旅伴和日期加總。</p>':
- `<h2>全團花了 ${money(C.sum)}</h2><p class="dim">約 ${money(C.sum/T.rate,T.cur)}，平均每人 ${money(C.sum/T.m.length)}</p><h3>花在哪裡</h3>${bars(Object.entries(C.cat).sort((a,b)=>b[1]-a[1]).map(r=>[...r,`<span class="dim">${Math.round(r[1]/C.sum*100)}%　</span>`]),k=>CAT[k][1],k=>CAT[k][2])}<h3>每個人實際花費</h3>${bars(T.m.map(m=>[m.id,C.used[m.id],`<span class="dim">先付 ${money(C.paid[m.id])}　</span>`]),k=>E(nm(k)),()=>'#f2a97b')}<h3>每天花費</h3>${bars(Object.entries(C.day).sort(),dl,()=>'#e7c56b')}`}
+ `<h2>每個人這趟花了多少</h2><p class="dim">自己分攤到的加上個人花費，還款不算在內。點名字看明細。</p>${people()}<h3>全團花在哪裡</h3>${bars(Object.entries(C.cat).sort((a,b)=>b[1]-a[1]).map(r=>[...r,`<span class="dim">${Math.round(r[1]/C.sum*100)}%　</span>`]),k=>CAT[k][1],k=>CAT[k][2])}<h3>每天花費</h3>${bars(Object.entries(C.day).sort(),dl,()=>'#e7c56b')}`}
 
 /* 視窗 */
 const D=$('dlg');let tt;
@@ -238,7 +252,7 @@ const dh=t=>`<div class="dh"><h2>${t}</h2><button type="button" data-x>關閉</b
 const radio=(n,v,t,c)=>`<label><input type="radio" name="${n}" value="${v}" ${c?'checked':''}><span>${t}</span></label>`;
 
 /* 記一筆 */
-const blank=()=>{const last=I.filter(o=>o.k==='e').sort((a,b)=>b.at-a.at)[0],on=last&&Object.keys(last.w).filter(k=>T.m.some(m=>m.id===k)),me=mes[tid];
+const blank=()=>{const last=I.filter(o=>o.k==='e'&&!solo(o)).sort((a,b)=>b.at-a.at)[0],on=last&&Object.keys(last.w).filter(k=>T.m.some(m=>m.id===k)),me=mes[tid];
  return{k:'e',a:'',c:last?.c||T.cur,t:'',cat:'food',by:T.m.some(m=>m.id===me)?me:T.m[0].id,to:'',mode:'eq',on:on?.length?on:T.m.map(m=>m.id),w:{},x:{},d:today(),dz:0,r:'',note:''}};
 const edit=o=>({id:o.id,k:o.k,a:String(o.a),c:o.c,t:o.t,cat:o.cat,by:o.by,to:o.to,mode:o.mode,on:Object.keys(o.w),w:o.mode==='part'?{...o.w}:{},x:o.mode==='amt'?{...o.w}:{},d:o.d,dz:1,r:o.r||'',note:o.note});
 function form(f){
@@ -250,7 +264,7 @@ function form(f){
  `<div class="f"><label for="ft">買了什麼</label><input id="ft" maxlength="60" autocomplete="off" placeholder="例如：午餐、油錢、門票" value="${E(f.t)}"></div>
  <fieldset><legend>類別</legend><div class="chips">${Object.entries(CAT).map(([k,v])=>radio('cat',k,v[1],f.cat===k)).join('')}</div></fieldset>
  <fieldset><legend>誰先付</legend><div class="chips">${ppl('by',f.by)}</div></fieldset>
- <fieldset><legend>分給誰</legend><div class="chips" style="margin-bottom:10px"><button type="button" data-g="all">全員</button>${T.g.map((g,i)=>`<button type="button" data-g="${i}">${E(g.n)}</button>`).join('')}</div>
+ <fieldset><legend>分給誰</legend><div class="chips" style="margin-bottom:10px"><button type="button" data-g="all">全員</button>${T.g.map((g,i)=>`<button type="button" data-g="${i}">${E(g.n)}</button>`).join('')}<button type="button" data-g="solo">個人花費</button></div><p class="dim" id="sn" style="margin-bottom:10px" hidden>只算在付款人自己的總花費，不用分攤。旅伴看得到這筆。</p>
  <div class="seg">${radio('mode','eq','均分',f.mode==='eq')}${radio('mode','part','按份數',f.mode==='part')}${radio('mode','amt','指定金額',f.mode==='amt')}</div>
  <div id="sp" style="margin-top:10px">${T.m.map(m=>`<div class="sp"><input type="checkbox" id="on-${m.id}" data-on="${m.id}" ${f.on.includes(m.id)?'checked':''}><label for="on-${m.id}">${E(m.n)}</label><input type="number" min="0" step="any" inputmode="decimal" data-w="${m.id}" aria-label="${E(m.n)} 的份數或金額"><output data-o="${m.id}"></output></div>`).join('')}</div></fieldset>`}
  <details ${f.id||f.note||f.r?'open':''}><summary>日期、匯率、備註</summary><div class="g2"><div><label for="fd">日期</label><input type="date" id="fd" value="${E(f.d)}"></div><div><label for="fr">這筆匯率</label><input id="fr" inputmode="decimal" autocomplete="off" placeholder="${T.rate}" value="${E(f.r)}"></div></div><div class="f"><label for="fn">備註</label><input id="fn" maxlength="300" autocomplete="off" value="${E(f.note)}"></div></details>
@@ -260,11 +274,11 @@ const val=s=>{const n=Number(String(s).replace(/[,，\s]/g,'').replace(/[０-９
 const weights=()=>{const w={};for(const k of F.on){const v=F.mode==='eq'?1:F.mode==='part'?pos(F.w[k]??1):pos(F.x[k]);if(v)w[k]=v}return w};
 function wfill(){if(F.k==='p')return;$('sp').className=F.mode==='eq'?'eq':'';D.querySelectorAll('[data-w]').forEach(e=>{const k=e.dataset.w;e.value=F.mode==='part'?F.w[k]??1:F.x[k]??'';e.disabled=!F.on.includes(k)});D.querySelectorAll('[data-on]').forEach(e=>e.checked=F.on.includes(e.dataset.on))}
 function live2(){const a=val(F.a),h=home({a,c:F.c,r:val(F.r)},T);$('conv').textContent=F.c==='TWD'?'':`約 ${money(h)}，匯率 ${val(F.r)||T.rate}`;if(F.k==='p')return;
- const w=weights(),s=split(h,w,F.id||'');D.querySelectorAll('[data-o]').forEach(e=>e.textContent=money(s[e.dataset.o]||0));
+ $('sn').hidden=!(F.on.length===1&&F.on[0]===F.by);const w=weights(),s=split(h,w,F.id||'');D.querySelectorAll('[data-o]').forEach(e=>e.textContent=money(s[e.dataset.o]||0));
  if(F.mode==='amt'){const left=a-Object.values(w).reduce((x,y)=>x+y,0);$('er').textContent=a&&Math.abs(left)>.005?(left>0?`還有 ${money(left,F.c)} 沒分到`:`多分了 ${money(-left,F.c)}`):''}else $('er').textContent=''}
 D.addEventListener('input',e=>{if(!F)return;const t=e.target,k=t.dataset;
  if(k.w){(F.mode==='part'?F.w:F.x)[k.w]=t.value}else if(k.on){F.on=t.checked?[...F.on,k.on]:F.on.filter(x=>x!==k.on);wfill()}
- else if(t.type==='radio'){F[t.name]=t.value;if(t.name==='mode')wfill()}
+ else if(t.type==='radio'){const s=t.name==='by'&&F.k==='e'&&F.on.length===1&&F.on[0]===F.by;F[t.name]=t.value;if(s){F.on=[F.by];wfill()}if(t.name==='mode')wfill()}
  else{const m={fa:'a',ft:'t',fd:'d',fr:'r',fn:'note'}[t.id];if(m)F[m]=t.value;if(t.id==='fd')F.dz=1}live2()});
 D.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='tf')return saveTrip();if(!F)return;
  const a=val(F.a),w=weights(),er=s=>{$('er').textContent=s;$('er').scrollIntoView({block:'nearest'})};
@@ -331,7 +345,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(k.tab){tab=k.tab;LS.set('tab',tab);return render()}
  if(k.ed){const o=I.find(x=>x.id===k.ed);return o&&form(edit(o))}
  if(k.pay){const[a,c,v]=k.pay.split(',');return form({...blank(),k:'p',a:v,c:'TWD',by:a,to:c})}
- if(k.g&&F){F.on=k.g==='all'?T.m.map(m=>m.id):[...T.g[k.g].ids];wfill();return live2()}
+ if(k.g&&F){if(k.g==='solo'){F.mode='eq';F.on=[F.by];D.querySelector('[name=mode][value=eq]').checked=true}else F.on=k.g==='all'?T.m.map(m=>m.id):[...T.g[k.g].ids];wfill();return live2()}
  if('del'in k&&F){const o=I.find(x=>x.id===F.id),t=tid;if(!o)return close();put(pathI(t,o.id),{...o,del:true});close();return toast('已刪除',()=>put(pathI(t,o.id),{...o,del:false}))}
  if(k.go){tid=k.go;LS.set('trip',tid);sub();render();return close()}
  if(k.mx){D.querySelectorAll('[data-mn]').forEach(x=>G.m[x.dataset.mn].n=x.value.trim());G.m.splice(k.mx,1);return mdraw()}if(k.gx){G.g.splice(k.gx,1);return gdraw()}});
