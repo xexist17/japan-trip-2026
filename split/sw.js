@@ -1,5 +1,5 @@
 /* 沒有網路時也能打開分帳本；只快取頁面本身，不快取帳目 */
-const C='split-v2',F=['./','icon.png'];
+const C='split-v3',F=['./','icon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

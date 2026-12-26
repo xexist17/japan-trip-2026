@@ -82,7 +82,7 @@ section h2{font-size:24px;line-height:1.25;margin:18px 0 4px}section h3{font-siz
 <section class="w" id="p-settle" hidden></section>
 <section class="w" id="p-stats" hidden></section>
 </main>
-<div id="dock" hidden><div class="w"><button id="scan" type="button" hidden>掃收據</button><button id="add" class="main" type="button">記一筆</button></div></div>
+<div id="dock" hidden><div class="w"><button id="scan" type="button" hidden>掃收據</button><button id="eat" type="button">我吃多少</button><button id="add" class="main" type="button">記一筆</button></div></div>
 <input type="file" id="shot" accept="image/*" hidden>
 <div id="toast" role="status" hidden></div>
 
@@ -105,6 +105,8 @@ dialog form,dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom,
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--hot);margin-top:10px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .err{color:#ffb59c;font-weight:700;margin-top:10px;min-height:1.5em}
+.eatt{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:end}.eatt .f{margin:0}.eatt .f input{font-size:32px;font-weight:900;min-height:62px}.eatt .seg{align-self:end;margin-bottom:9px}.eatt>div:only-child{grid-column:1/-1}
+.er{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.er label{font-weight:700}
 .end{display:flex;gap:10px;margin-top:6px}.end .main{flex:1;min-height:52px}
 .mr{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px;margin-bottom:8px}
 .row{display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;gap:10px}
@@ -135,7 +137,7 @@ const cleanT=o=>{if(!o||typeof o!=='object'||!Array.isArray(o.m))return null;con
  return{name:str(o.name,40)||'旅程',cur:CUR[o.cur]&&o.cur!=='TWD'?o.cur:'JPY',rate:pos(o.rate)||1,m,g:(Array.isArray(o.g)?o.g:[]).slice(0,8).map(g=>({n:str(g?.n,20),ids:(Array.isArray(g?.ids)?g.ids:[]).filter(i=>m.some(x=>x.id===i))})).filter(g=>g.n&&g.ids.length),at:pos(o.at),del:!!o.del}};
 const cleanI=o=>{if(!o||typeof o!=='object'||!okId(o.by)||!pos(o.a)||!CUR[o.c])return null;const w={};for(const[k,v]of Object.entries(o.w||{}))if(okId(k)&&pos(v))w[k]=+v;
  const k=o.k==='p'?'p':'e';if(k==='p'?!okId(o.to):!Object.keys(w).length)return null;
- return{k,a:+o.a,c:o.c,r:pos(o.r),by:o.by,to:k==='p'?o.to:'',w,mode:['eq','part','amt'].includes(o.mode)?o.mode:'eq',t:str(o.t,60),cat:CAT[o.cat]?o.cat:'etc',d:/^\d{4}-\d\d-\d\d$/.test(o.d)?o.d:today(),note:str(o.note,300),at:pos(o.at),del:!!o.del}};
+ return{k,a:+o.a,c:o.c,r:pos(o.r),by:o.by,to:k==='p'?o.to:'',w,mode:['eq','part','amt'].includes(o.mode)?o.mode:'eq',ea:!!o.ea&&o.mode==='amt',t:str(o.t,60),cat:CAT[o.cat]?o.cat:'etc',d:/^\d{4}-\d\d-\d\d$/.test(o.d)?o.d:today(),note:str(o.note,300),at:pos(o.at),del:!!o.del}};
 
 /* 存檔：先寫進這台裝置，再送上雲端 */
 function fire(){
@@ -223,7 +225,7 @@ function list(){
  const L=I.filter(o=>(!f||o.by===f||o.to===f||o.w[f])&&(!q||(o.t+o.note+CAT[o.cat][1]).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.id.slice(6).localeCompare(a.id.slice(6)));
  let d='',h='';for(const o of L){if(o.d!==d){d=o.d;const s=L.filter(x=>x.d===d&&x.k==='e').reduce((a,x)=>a+home(x,T),0);h+=`<div class="dayh"><span>${dl(d)}</span><span class="dim">${money(s)}</span></div>`}
   const p=o.k==='p',c=CAT[o.cat],un=out[pathI(tid,o.id)]&&dbState!=='off';
-  h+=`<button type="button" class="it" data-ed="${o.id}"><i style="background:${p?'#fff3e4':c[2]}">${p?'還':c[0]}</i><span><b>${p?E(nm(o.by))+' 還給 '+E(nm(o.to)):E(o.t||c[1])}</b><small>${p?'還款':solo(o)?E(nm(o.by))+' 的個人花費':E(nm(o.by))+' 先付，分給 '+E(whoTxt(o))}${un?'，未同步':''}</small></span><span><b>${money(o.a,o.c)}</b>${o.c==='TWD'?'':`<small>${money(home(o,T))}</small>`}</span></button>`}
+  h+=`<button type="button" class="it" data-ed="${o.id}"><i style="background:${p?'#fff3e4':c[2]}">${p?'還':c[0]}</i><span><b>${p?E(nm(o.by))+' 還給 '+E(nm(o.to)):E(o.t||c[1])}</b><small>${p?'還款':solo(o)?E(nm(o.by))+' 的個人花費':E(nm(o.by))+' 先付，'+(o.ea?E(Object.entries(o.w).map(([k,v])=>nm(k)+' '+money(v,o.c)).join('、')):'分給 '+E(whoTxt(o)))}${un?'，未同步':''}</small></span><span><b>${money(o.a,o.c)}</b>${o.c==='TWD'?'':`<small>${money(home(o,T))}</small>`}</span></button>`}
  $('list').innerHTML=h||`<p class="none"><b>${I.length?'找不到符合的帳':'還沒有帳'}</b>${I.length?'換個關鍵字，或改看所有人。':'第一個付錢的人，按下面的「記一筆」。'}</p>`}
 function settle(){
  const p=plan(C.net),done=I.filter(o=>o.k==='p');
@@ -252,11 +254,23 @@ const dh=t=>`<div class="dh"><h2>${t}</h2><button type="button" data-x>關閉</b
 const radio=(n,v,t,c)=>`<label><input type="radio" name="${n}" value="${v}" ${c?'checked':''}><span>${t}</span></label>`;
 
 /* 記一筆 */
-const blank=()=>{const last=I.filter(o=>o.k==='e'&&!solo(o)).sort((a,b)=>b.at-a.at)[0],on=last&&Object.keys(last.w).filter(k=>T.m.some(m=>m.id===k)),me=mes[tid];
+const blank=()=>{const last=I.filter(o=>o.k==='e'&&!solo(o)&&!o.ea).sort((a,b)=>b.at-a.at)[0],on=last&&Object.keys(last.w).filter(k=>T.m.some(m=>m.id===k)),me=mes[tid];
  return{k:'e',a:'',c:last?.c||T.cur,t:'',cat:'food',by:T.m.some(m=>m.id===me)?me:T.m[0].id,to:'',mode:'eq',on:on?.length?on:T.m.map(m=>m.id),w:{},x:{},d:today(),dz:0,r:'',note:''}};
-const edit=o=>({id:o.id,k:o.k,a:String(o.a),c:o.c,t:o.t,cat:o.cat,by:o.by,to:o.to,mode:o.mode,on:Object.keys(o.w),w:o.mode==='part'?{...o.w}:{},x:o.mode==='amt'?{...o.w}:{},d:o.d,dz:1,r:o.r||'',note:o.note});
+const edit=o=>({id:o.id,ea:o.ea,k:o.k,a:String(o.a),c:o.c,t:o.t,cat:o.cat,by:o.by,to:o.to,mode:o.mode,on:Object.keys(o.w),w:o.mode==='part'?{...o.w}:{},x:o.mode==='amt'?{...o.w}:{},d:o.d,dz:1,r:o.r||'',note:o.note});
+const more=f=>`<details ${f.id||f.note||f.r?'open':''}><summary>日期、匯率、備註</summary><div class="g2"><div><label for="fd">日期</label><input type="date" id="fd" value="${E(f.d)}"></div><div><label for="fr">這筆匯率</label><input id="fr" inputmode="decimal" autocomplete="off" placeholder="${T.rate}" value="${E(f.r)}"></div></div><div class="f"><label for="fn">備註</label><input id="fn" maxlength="300" autocomplete="off" value="${E(f.note)}"></div></details>
+ <p class="err" id="er" role="alert"></p><div class="end">${f.id?'<button type="button" data-del>刪除</button>':''}<button class="main">${f.id?'儲存修改':'記下來'}</button></div>`;
+/* 我吃多少：一人先付整桌，各自填自己的金額，總額自動加總 */
+function eat(f){
+ F=f;const me=T.m.some(m=>m.id===mes[tid])?mes[tid]:'',c2=[T.cur,'TWD'];if(!c2.includes(f.c))c2.unshift(f.c);
+ const one=(m,big)=>`<div class="${big?'f':'er'}"><label for="ea-${m.id}">${big?'我吃了多少':E(m.n)}</label><input type="number" min="0" step="any" inputmode="decimal" placeholder="0" id="ea-${m.id}" data-w="${m.id}" value="${E(f.x[m.id]??'')}"></div>`;
+ const rest=T.m.filter(m=>m.id!==me),op=!me||rest.some(m=>f.x[m.id]);
+ show(`<form id="ef" novalidate>${dh(f.id?'修改這筆帳':'我吃多少')}<div class="eatt"><div>${me?one(T.m.find(m=>m.id===me),1):'<p class="dim">填每個人各自吃了多少。</p>'}</div><div class="seg">${c2.map(c=>radio('c',c,CUR[c][0],f.c===c)).join('')}</div></div>
+ <fieldset><legend>誰先付</legend><div class="chips">${T.m.map(m=>radio('by',m.id,E(m.n),f.by===m.id)).join('')}</div></fieldset>
+ <details class="oth" ${op?'open':''}><summary>${me?'順便幫別人填':'每個人的金額'}</summary>${rest.map(m=>one(m)).join('')}</details>
+ <div class="f"><label for="ft">吃了什麼</label><input id="ft" maxlength="60" autocomplete="off" placeholder="例如：拉麵、居酒屋" value="${E(f.t)}"></div>
+ <p class="tot"><span>這筆合計</span><b id="et"></b></p><p class="dim" id="conv" style="text-align:right;min-height:1.6em"></p>${more(f)}</form>`);live2()}
 function form(f){
- F=f;const p=f.k==='p',c2=[T.cur,'TWD'];if(!c2.includes(f.c))c2.unshift(f.c);
+ if(f.ea)return eat(f);F=f;const p=f.k==='p',c2=[T.cur,'TWD'];if(!c2.includes(f.c))c2.unshift(f.c);
  const ppl=(n,v)=>T.m.map(m=>radio(n,m.id,E(m.n),v===m.id)).join('');
  show(`<form id="ef" novalidate>${dh(f.id?(p?'修改還款':'修改這筆帳'):p?'記錄還款':'記一筆')}<p id="ai" class="dim" role="status" hidden></p>
  <div class="amt"><input id="fa" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="金額" value="${E(f.a)}"><div class="seg">${c2.map(c=>radio('c',c,CUR[c][0],f.c===c)).join('')}</div></div><p class="dim" id="conv" style="min-height:1.6em"></p>
@@ -267,25 +281,24 @@ function form(f){
  <fieldset><legend>分給誰</legend><div class="chips" style="margin-bottom:10px"><button type="button" data-g="all">全員</button>${T.g.map((g,i)=>`<button type="button" data-g="${i}">${E(g.n)}</button>`).join('')}<button type="button" data-g="solo">個人花費</button></div><p class="dim" id="sn" style="margin-bottom:10px" hidden>只算在付款人自己的總花費，不用分攤。旅伴看得到這筆。</p>
  <div class="seg">${radio('mode','eq','均分',f.mode==='eq')}${radio('mode','part','按份數',f.mode==='part')}${radio('mode','amt','指定金額',f.mode==='amt')}</div>
  <div id="sp" style="margin-top:10px">${T.m.map(m=>`<div class="sp"><input type="checkbox" id="on-${m.id}" data-on="${m.id}" ${f.on.includes(m.id)?'checked':''}><label for="on-${m.id}">${E(m.n)}</label><input type="number" min="0" step="any" inputmode="decimal" data-w="${m.id}" aria-label="${E(m.n)} 的份數或金額"><output data-o="${m.id}"></output></div>`).join('')}</div></fieldset>`}
- <details ${f.id||f.note||f.r?'open':''}><summary>日期、匯率、備註</summary><div class="g2"><div><label for="fd">日期</label><input type="date" id="fd" value="${E(f.d)}"></div><div><label for="fr">這筆匯率</label><input id="fr" inputmode="decimal" autocomplete="off" placeholder="${T.rate}" value="${E(f.r)}"></div></div><div class="f"><label for="fn">備註</label><input id="fn" maxlength="300" autocomplete="off" value="${E(f.note)}"></div></details>
- <p class="err" id="er" role="alert"></p><div class="end">${f.id?'<button type="button" data-del>刪除</button>':''}<button class="main">${f.id?'儲存修改':'記下來'}</button></div></form>`);
+ ${more(f)}</form>`);
  wfill();live2()}
 const val=s=>{const n=Number(String(s).replace(/[,，\s]/g,'').replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)));return Number.isFinite(n)&&n>0?n:0};
 const weights=()=>{const w={};for(const k of F.on){const v=F.mode==='eq'?1:F.mode==='part'?pos(F.w[k]??1):pos(F.x[k]);if(v)w[k]=v}return w};
 function wfill(){if(F.k==='p')return;$('sp').className=F.mode==='eq'?'eq':'';D.querySelectorAll('[data-w]').forEach(e=>{const k=e.dataset.w;e.value=F.mode==='part'?F.w[k]??1:F.x[k]??'';e.disabled=!F.on.includes(k)});D.querySelectorAll('[data-on]').forEach(e=>e.checked=F.on.includes(e.dataset.on))}
-function live2(){const a=val(F.a),h=home({a,c:F.c,r:val(F.r)},T);$('conv').textContent=F.c==='TWD'?'':`約 ${money(h)}，匯率 ${val(F.r)||T.rate}`;if(F.k==='p')return;
+function live2(){if(F.ea){F.on=T.m.map(m=>m.id).filter(k=>pos(F.x[k]));const a=Math.round(F.on.reduce((x,k)=>x+pos(F.x[k]),0)*100)/100;F.a=String(a);$('et').textContent=money(a,F.c);$('conv').textContent=F.c==='TWD'?'':`約 ${money(home({a,c:F.c,r:val(F.r)},T))}，匯率 ${val(F.r)||T.rate}`;$('er').textContent='';return}const a=val(F.a),h=home({a,c:F.c,r:val(F.r)},T);$('conv').textContent=F.c==='TWD'?'':`約 ${money(h)}，匯率 ${val(F.r)||T.rate}`;if(F.k==='p')return;
  $('sn').hidden=!(F.on.length===1&&F.on[0]===F.by);const w=weights(),s=split(h,w,F.id||'');D.querySelectorAll('[data-o]').forEach(e=>e.textContent=money(s[e.dataset.o]||0));
  if(F.mode==='amt'){const left=a-Object.values(w).reduce((x,y)=>x+y,0);$('er').textContent=a&&Math.abs(left)>.005?(left>0?`還有 ${money(left,F.c)} 沒分到`:`多分了 ${money(-left,F.c)}`):''}else $('er').textContent=''}
 D.addEventListener('input',e=>{if(!F)return;const t=e.target,k=t.dataset;
  if(k.w){(F.mode==='part'?F.w:F.x)[k.w]=t.value}else if(k.on){F.on=t.checked?[...F.on,k.on]:F.on.filter(x=>x!==k.on);wfill()}
- else if(t.type==='radio'){const s=t.name==='by'&&F.k==='e'&&F.on.length===1&&F.on[0]===F.by;F[t.name]=t.value;if(s){F.on=[F.by];wfill()}if(t.name==='mode')wfill()}
+ else if(t.type==='radio'){const s=!F.ea&&t.name==='by'&&F.k==='e'&&F.on.length===1&&F.on[0]===F.by;F[t.name]=t.value;if(s){F.on=[F.by];wfill()}if(t.name==='mode')wfill()}
  else{const m={fa:'a',ft:'t',fd:'d',fr:'r',fn:'note'}[t.id];if(m)F[m]=t.value;if(t.id==='fd')F.dz=1}live2()});
 D.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='tf')return saveTrip();if(!F)return;
  const a=val(F.a),w=weights(),er=s=>{$('er').textContent=s;$('er').scrollIntoView({block:'nearest'})};
- if(!a)return er('先填金額。');if(F.r&&!val(F.r))return er('匯率要填大於 0 的數字。');
+ if(!a)return er(F.ea?'先填吃了多少。':'先填金額。');if(!F.by)return er('選一下誰先付。');if(F.r&&!val(F.r))return er('匯率要填大於 0 的數字。');
  if(F.k==='p'){if(!F.to||F.to===F.by)return er('付錢和收錢要選不同的人。')}
  else{if(!Object.keys(w).length)return er('至少選一個人來分。');if(F.mode==='amt'&&Math.abs(a-Object.values(w).reduce((x,y)=>x+y,0))>.005)return er('指定金額加起來要等於總金額。')}
- const id=F.id||uid(),ed=!!F.id;put(pathI(tid,id),{k:F.k,a,c:F.c,r:val(F.r),by:F.by,to:F.k==='p'?F.to:'',w:F.k==='p'?{}:w,mode:F.mode,t:F.t.trim(),cat:F.cat,d:F.dz&&F.d?F.d:today(),note:F.note.trim(),del:false});close();toast(ed?'已更新':'已記下')});
+ const id=F.id||uid(),ed=!!F.id;put(pathI(tid,id),{k:F.k,a,c:F.c,r:val(F.r),by:F.by,to:F.k==='p'?F.to:'',w:F.k==='p'?{}:w,mode:F.mode,ea:!!F.ea,t:F.t.trim(),cat:F.cat,d:F.dz&&F.d?F.d:today(),note:F.note.trim(),del:false});close();toast(ed?'已更新':'已記下')});
 
 /* 旅程設定 */
 let G;
@@ -349,7 +362,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if('del'in k&&F){const o=I.find(x=>x.id===F.id),t=tid;if(!o)return close();put(pathI(t,o.id),{...o,del:true});close();return toast('已刪除',()=>put(pathI(t,o.id),{...o,del:false}))}
  if(k.go){tid=k.go;LS.set('trip',tid);sub();render();return close()}
  if(k.mx){D.querySelectorAll('[data-mn]').forEach(x=>G.m[x.dataset.mn].n=x.value.trim());G.m.splice(k.mx,1);return mdraw()}if(k.gx){G.g.splice(k.gx,1);return gdraw()}});
-$('add').onclick=()=>{form(blank());$('fa').focus()};$('trip').onclick=()=>T?tripList():tripForm();$('new1').onclick=()=>tripForm();$('paste1').onclick=pasteBox;
+$('add').onclick=()=>{form(blank());$('fa').focus()};$('eat').onclick=()=>{form({...blank(),ea:true,mode:'amt',by:'',cat:'food',on:[],x:{}});D.querySelector('[data-w]').focus()};$('trip').onclick=()=>T?tripList():tripForm();$('new1').onclick=()=>tripForm();$('paste1').onclick=pasteBox;
 $('sync').onclick=()=>{const n=Object.keys(out).length;if(noWrite){toast('資料庫拒絕寫入，帳先存在這台。請檢查資料庫規則。');noWrite=false}else toast(dbState==='on'?(n?'重新同步中':'所有帳都在雲端，旅伴看得到'):n?'帳都存在這台裝置，連上後會自動同步':'目前連不上共用帳本');flush()};
 $('me').onchange=e=>{mes[tid]=e.target.value;LS.set('me',mes);render()};$('q').oninput=$('fm').onchange=()=>list();
 $('scan').onclick=()=>$('shot').click();$('shot').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)};
